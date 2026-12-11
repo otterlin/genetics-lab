@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>遺傳法則（孟德爾・棋盤方格・血型與性別）｜學生互動實驗室 × 排序遊戲 × 填圖錯題診斷</title>
+  <style>
+    :root {
+      --bg:#0b1120; --card:rgba(18,26,42,0.95); --text:#f8fafc; --muted:#94a3b8;
+      --blue:#38bdf8; --green:#4ade80; --pink:#f472b6; --teal:#2dd4bf; --amber:#facc15; --red:#ff3b5c;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif; background:radial-gradient(circle at 50% 0%,#172554 0%,#0b1120 68%); color:var(--text); min-height:100vh; padding-bottom:40px; }
+    header { background:rgba(10,15,28,0.96); border-bottom:1px solid rgba(255,255,255,0.12); padding:12px 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+    header h1 { font-size:1.15rem; color:#fff; }
+    header p { font-size:0.76rem; color:var(--muted); }
+    .bar { background:rgba(15,23,42,0.94); border-bottom:1px solid rgba(255,255,255,0.1); padding:9px 18px; display:flex; justify-content:center; align-items:center; gap:10px; flex-wrap:wrap; }
+    .mode-switch { display:inline-flex; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.16); border-radius:999px; padding:4px; gap:4px; flex-wrap:wrap; }
+    .mode-btn { border:none; background:transparent; color:var(--muted); padding:7px 15px; border-radius:999px; font-size:0.86rem; font-weight:700; cursor:pointer; font-family:inherit; }
+    .mode-btn.act-exp { background:linear-gradient(135deg,#22c55e,#16a34a); color:#052e16; }
+    .mode-btn.act-ord { background:linear-gradient(135deg,#f472b6,#ec4899); color:#2b0518; }
+    .mode-btn.act-lbl { background:linear-gradient(135deg,#2dd4bf,#0d9488); color:#042f2e; }
+    .student-bar { display:inline-flex; gap:6px; align-items:center; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.16); border-radius:999px; padding:4px 10px; }
+    .student-bar input { background:transparent; border:none; color:#fff; outline:none; font-size:0.84rem; font-weight:700; }
+    .wrap { max-width:980px; margin:18px auto; padding:0 16px; }
+    .panel { display:none; background:var(--card); border:1px solid rgba(255,255,255,0.14); border-radius:18px; padding:20px 22px; box-shadow:0 18px 50px rgba(0,0,0,0.6); }
+    .panel.active { display:block; }
+    .btn { display:inline-flex; align-items:center; gap:5px; padding:8px 14px; border-radius:9px; border:none; font-size:0.84rem; font-weight:700; cursor:pointer; font-family:inherit; }
+    .btn.primary { background:linear-gradient(135deg,#38bdf8,#2563eb); color:#fff; }
+    .btn.green { background:linear-gradient(135deg,#22c55e,#16a34a); color:#052e16; }
+    .btn.pink { background:linear-gradient(135deg,#f472b6,#ec4899); color:#2b0518; }
+    .btn.teal { background:linear-gradient(135deg,#2dd4bf,#0d9488); color:#042f2e; }
+    .btn.outline { background:rgba(255,255,255,0.08); color:#f8fafc; border:1px solid rgba(255,255,255,0.18); }
+    .btn-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; justify-content:center; }
+    .grid-5 { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin:14px 0; }
+    .grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0; }
+    .grid-2 { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin:12px 0; }
+    .trial-box { background:rgba(255,255,255,0.04); border:1px solid rgba(74,222,128,0.35); border-radius:12px; padding:10px; text-align:center; }
+    .trial-box input { width:100%; background:#0b1120; border:1px solid rgba(255,255,255,0.22); border-radius:8px; color:#fff; font-size:1.1rem; font-weight:800; text-align:center; padding:6px; margin-top:6px; }
+    .kpi { background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.12); border-radius:12px; padding:10px; text-align:center; }
+    .kpi .k-v { font-size:1.35rem; font-weight:800; margin-top:3px; color:var(--blue); }
+    .slots-wrap { display:flex; flex-wrap:wrap; align-items:center; gap:6px; background:rgba(10,15,28,0.75); border:1px dashed rgba(244,114,182,0.45); border-radius:12px; padding:12px; margin:10px 0; min-height:78px; }
+    .slot { flex:1 1 115px; min-height:62px; background:rgba(255,255,255,0.04); border:1.5px dashed rgba(148,163,184,0.4); border-radius:10px; padding:6px; text-align:center; cursor:pointer; }
+    .slot.filled { border-style:solid; border-color:var(--pink); background:rgba(236,72,153,0.15); }
+    .slot.ok { border-color:var(--green)!important; background:rgba(34,197,94,0.2)!important; }
+    .slot.err { border-color:var(--red)!important; background:rgba(239,68,68,0.22)!important; }
+    .bank { display:flex; flex-wrap:wrap; gap:8px; padding:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); border-radius:12px; margin:10px 0; }
+    .chip { background:#1e293b; border:1.5px solid rgba(56,189,248,0.5); color:#fff; border-radius:9px; padding:7px 12px; font-size:0.84rem; font-weight:700; cursor:pointer; }
+    .chip:hover { border-color:var(--amber); }
+    .feedback { padding:11px 14px; border-radius:11px; margin:10px 0; font-size:0.86rem; line-height:1.5; display:none; }
+    .feedback.show { display:block; }
+    .feedback.ok { background:rgba(34,197,94,0.16); border:1px solid var(--green); color:#dcfce7; }
+    .feedback.err { background:rgba(239,68,68,0.16); border:1px solid var(--red); color:#fee2e2; }
+    .lbl-card { background:rgba(15,23,42,0.85); border:1px solid rgba(45,212,191,0.3); border-radius:14px; padding:12px; }
+    .lbl-slot { background:rgba(15,23,42,0.92); border:1.8px dashed rgba(45,212,191,0.6); border-radius:10px; padding:8px 10px; margin-bottom:8px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .lbl-slot.sel { border-style:solid; border-color:var(--amber); box-shadow:0 0 10px rgba(250,204,21,0.4); }
+    .lbl-slot.filled { border-style:solid; border-color:var(--teal); background:rgba(13,148,136,0.22); }
+    .lbl-slot.ok { border-color:var(--green)!important; background:rgba(34,197,94,0.22)!important; }
+    .lbl-slot.err { border-color:var(--red)!important; background:rgba(239,68,68,0.24)!important; }
+    .modal-bg { position:fixed; inset:0; background:rgba(5,10,22,0.9); display:none; align-items:center; justify-content:center; z-index:70; padding:16px; }
+    .modal-bg.open { display:flex; }
+    .dash { background:#0f172a; border:1px solid rgba(56,189,248,0.45); border-radius:18px; width:min(98vw,1080px); max-height:92vh; overflow-y:auto; padding:18px 20px; }
+    table { width:100%; border-collapse:collapse; font-size:0.8rem; margin-top:10px; }
+    th, td { padding:7px; text-align:center; border-bottom:1px solid rgba(255,255,255,0.08); white-space:nowrap; }
+    th { background:rgba(30,41,59,0.9); color:#7dd3fc; }
+    @media (max-width:760px) { .grid-5,.grid-4,.grid-2 { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div><h1 id="labTitle"></h1><p id="labSub"></p></div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn primary" id="openDashBtn" type="button">📊 全班統計與錯題人數看板</button>
+    </div>
+  </header>
+
+  <div class="bar">
+    <div class="mode-switch">
+      <button class="mode-btn act-exp" data-mode="exp">📏 實驗五次登錄</button>
+      <button class="mode-btn" data-mode="order">🧠 科學路徑排序遊戲</button>
+      <button class="mode-btn" data-mode="label">🩻 8 格圖解填圖測驗</button>
+    </div>
+    <div class="student-bar">
+      <span>👤</span>
+      <input id="seatInput" style="width:66px;" placeholder="座號" maxlength="10" />
+      <input id="nameInput" style="width:108px;" placeholder="請輸入姓名" maxlength="16" />
+    </div>
+  </div>
+
+  <div class="wrap">
+    <!-- MODE 1: 5-Trial Experiment Logger -->
+    <section class="panel active" id="panel-exp">
+      <h2 id="expTitle" style="color:var(--green);"></h2>
+      <p id="expDesc" style="font-size:0.86rem; color:var(--muted); margin-top:4px;"></p>
+      <div class="grid-5" id="expInputs"></div>
+      <div class="grid-4">
+        <div class="kpi"><div style="font-size:0.75rem;color:var(--muted);">五次平均</div><div class="k-v" id="expAvg" style="color:var(--green);">--</div></div>
+        <div class="kpi"><div style="font-size:0.75rem;color:var(--muted);">標準差 SD</div><div class="k-v" id="expSd">--</div></div>
+        <div class="kpi"><div style="font-size:0.75rem;color:var(--muted);">第 5 － 第 1 次</div><div class="k-v" id="expDiff">--</div></div>
+        <div class="kpi"><div style="font-size:0.75rem;color:var(--muted);">趨勢判讀</div><div class="k-v" id="expHint" style="font-size:0.86rem;color:var(--amber);">輸入 5 次計算</div></div>
+      </div>
+      <div class="feedback" id="expMsg"></div>
+      <div class="btn-row">
+        <button class="btn green" id="uploadExpBtn" type="button">☁️ 上傳五次數據至全班看板</button>
+        <button class="btn outline" id="fillSampleBtn" type="button">🧪 填入範例數值</button>
+        <button class="btn outline" id="clearExpBtn" type="button">🧹 清空</button>
+      </div>
+    </section>
+
+    <!-- MODE 2: 4-Stage Ordering Game -->
+    <section class="panel" id="panel-order">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h2 style="color:var(--pink);">🧠 科學流程／路徑排序大挑戰（4 關）</h2>
+        <button class="btn outline" id="ordOpenDashBtn" type="button" style="border-color:var(--pink); color:#fbcfe8;">📊 查看全班正確率</button>
+      </div>
+      <div class="grid-4" id="ordTabs"></div>
+      <div style="background:rgba(15,23,42,0.85); border:1px solid rgba(244,114,182,0.3); border-radius:12px; padding:12px;">
+        <strong id="ordTitle" style="font-size:1rem; color:#fff;"></strong>
+        <p id="ordDesc" style="font-size:0.85rem; color:#cbd5e1; margin-top:4px;"></p>
+        <div id="ordTrap" style="font-size:0.78rem; color:var(--amber); margin-top:4px;"></div>
+      </div>
+      <div class="slots-wrap" id="ordSlots"></div>
+      <div class="bank" id="ordBank"></div>
+      <div class="feedback" id="ordFb"></div>
+      <div class="btn-row">
+        <button class="btn pink" id="ordCheckBtn" type="button">✅ 送出本關排序檢查</button>
+        <button class="btn outline" id="ordClearBtn" type="button">🧹 清空重排</button>
+        <button class="btn green" id="ordNextBtn" type="button" style="display:none;">➡️ 下一關</button>
+        <button class="btn primary" id="ordUploadBtn" type="button" style="display:none;">☁️ 送出 4 關成績至全班看板</button>
+      </div>
+    </section>
+
+    <!-- MODE 3: 8-Blank Labeling Quiz -->
+    <section class="panel" id="panel-label">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h2 id="lblMainTitle" style="color:var(--teal);"></h2>
+        <button class="btn outline" id="lblOpenDashBtn" type="button" style="border-color:var(--teal); color:#99f6e4;">🚨 查看各題錯題人數統計</button>
+      </div>
+      <div class="lbl-card" style="margin:12px 0; padding:12px; background:linear-gradient(135deg,#0d1b2e,#1b1336); border:1px solid rgba(56,189,248,0.42);">
+        <div style="font-size:0.86rem; font-weight:700; color:#7dd3fc; margin-bottom:8px; text-align:center;">🧬 孟德爾棋盤方格 × 人類性別決定 × ABO 血型與多基因遺傳 8 格圖解（請依 ①～⑧ 填圖）</div>
+        <svg viewBox="0 0 880 340" style="width:100%; height:auto; max-height:340px; display:block; margin:0 auto;" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="880" height="340" rx="14" fill="#080f1f"/>
+
+          <!-- Panel 1 (Left): Allele ① + Punnett Square Tt x Tt (②, ③, ④) -->
+          <rect x="14" y="14" width="320" height="312" rx="12" fill="#0e2238" stroke="#38bdf8" stroke-width="2"/>
+          <text x="174" y="36" fill="#7dd3fc" font-size="13.5" font-weight="bold" text-anchor="middle">🌱 孟德爾 Tt × Tt 棋盤方格（①～④）</text>
+          <!-- ① Homologous pair with T & t -->
+          <rect x="28" y="48" width="292" height="44" rx="10" fill="#172554" stroke="#60a5fa" stroke-width="1.5"/>
+          <text x="174" y="75" fill="#fde047" font-size="12.5" font-weight="bold" text-anchor="middle">① 同源染色體相對位置成對基因 (T / t)</text>
+          <!-- 2x2 Punnett Grid -->
+          <text x="155" y="116" fill="#38bdf8" font-size="14" font-weight="bold" text-anchor="middle">T</text>
+          <text x="245" y="116" fill="#f472b6" font-size="14" font-weight="bold" text-anchor="middle">t</text>
+          <text x="86" y="160" fill="#38bdf8" font-size="14" font-weight="bold" text-anchor="middle">T</text>
+          <text x="86" y="220" fill="#f472b6" font-size="14" font-weight="bold" text-anchor="middle">t</text>
+          <!-- Cells -->
+          <rect x="110" y="124" width="90" height="58" fill="#14532d" stroke="#4ade80" stroke-width="2"/>
+          <text x="155" y="150" fill="#fff" font-size="16" font-weight="bold" text-anchor="middle">TT</text>
+          <text x="155" y="170" fill="#86efac" font-size="11" text-anchor="middle">② 高莖</text>
+          <rect x="200" y="124" width="90" height="58" fill="#14532d" stroke="#4ade80" stroke-width="2"/>
+          <text x="245" y="150" fill="#fff" font-size="16" font-weight="bold" text-anchor="middle">Tt</text>
+          <text x="245" y="170" fill="#86efac" font-size="11" text-anchor="middle">② 高莖</text>
+          <rect x="110" y="182" width="90" height="58" fill="#14532d" stroke="#4ade80" stroke-width="2"/>
+          <text x="155" y="208" fill="#fff" font-size="16" font-weight="bold" text-anchor="middle">Tt</text>
+          <text x="155" y="228" fill="#86efac" font-size="11" text-anchor="middle">② 高莖</text>
+          <rect x="200" y="182" width="90" height="58" fill="#7c2d12" stroke="#fb923c" stroke-width="2"/>
+          <text x="245" y="208" fill="#fde047" font-size="16" font-weight="bold" text-anchor="middle">tt</text>
+          <text x="245" y="228" fill="#fed7aa" font-size="11" text-anchor="middle">③ 矮莖(1/4)</text>
+          <!-- ④ Ratio summary -->
+          <rect x="28" y="256" width="292" height="54" rx="10" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.5"/>
+          <text x="174" y="278" fill="#fff" font-size="12.5" font-weight="bold" text-anchor="middle">④ 基因型 1:2:1 ｜ 表現型 3:1</text>
+          <text x="174" y="299" fill="#fde047" font-size="11" text-anchor="middle">顯性占 75% (3/4) ・ 隱性占 25% (1/4)</text>
+
+          <!-- Panel 2 (Center): Sex Chromosomes ⑤, ⑥ -->
+          <rect x="348" y="14" width="248" height="312" rx="12" fill="#1f1232" stroke="#f472b6" stroke-width="2"/>
+          <text x="472" y="36" fill="#fbcfe8" font-size="13.5" font-weight="bold" text-anchor="middle">👶 人類性別決定（⑤・⑥）</text>
+          <rect x="364" y="54" width="216" height="66" rx="10" fill="#831843" stroke="#f472b6" stroke-width="1.8"/>
+          <text x="472" y="78" fill="#fff" font-size="13.5" font-weight="bold" text-anchor="middle">👩 ⑤ 母親：22對體＋XX</text>
+          <text x="472" y="102" fill="#fbcfe8" font-size="11.5" text-anchor="middle">卵子 100% 只帶 X（僅 1 種）</text>
+          <rect x="364" y="136" width="216" height="66" rx="10" fill="#1e3a8a" stroke="#60a5fa" stroke-width="1.8"/>
+          <text x="472" y="160" fill="#fff" font-size="13.5" font-weight="bold" text-anchor="middle">👨 ⑥ 父親：22對體＋XY</text>
+          <text x="472" y="184" fill="#fde047" font-size="11.5" text-anchor="middle">精子半數 X、半數 Y → 決定性別！</text>
+          <rect x="364" y="218" width="216" height="90" rx="10" fill="#0f172a" stroke="#4ade80" stroke-width="1.8"/>
+          <text x="472" y="244" fill="#86efac" font-size="13" font-weight="bold" text-anchor="middle">XX(女) : XY(男) ＝ 1 : 1</text>
+          <text x="472" y="268" fill="#fde047" font-size="11.5" text-anchor="middle">每胎獨立事件，機率永遠 1/2！</text>
+          <text x="472" y="292" fill="#cbd5e1" font-size="11" text-anchor="middle">複合機率：血型機率 × 1/2</text>
+
+          <!-- Panel 3 (Right): ABO Blood Type ⑦ & Polygenic ⑧ -->
+          <rect x="610" y="14" width="256" height="168" rx="12" fill="#231424" stroke="#fb7185" stroke-width="2"/>
+          <text x="738" y="38" fill="#fda4af" font-size="13.5" font-weight="bold" text-anchor="middle">🩸 ⑦ 人類 ABO 血型遺傳</text>
+          <text x="738" y="64" fill="#e2e8f0" font-size="11.5" text-anchor="middle">A型: IᴬIᴬ / Iᴬi ｜ B型: IᴮIᴮ / Iᴮi</text>
+          <text x="738" y="86" fill="#fde047" font-size="11.5" font-weight="bold" text-anchor="middle">AB型: IᴬIᴮ ｜ O型: ii (雙隱性)</text>
+          <rect x="626" y="100" width="224" height="68" rx="10" fill="#4c0519" stroke="#fb7185" stroke-width="1.5"/>
+          <text x="738" y="124" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">必考：Iᴬi × Iᴮi → 四血型各 1/4</text>
+          <text x="738" y="148" fill="#fda4af" font-size="11.5" text-anchor="middle">AB型(IᴬIᴮ) 絕不可能生出 O型(ii)!</text>
+
+          <rect x="610" y="196" width="256" height="130" rx="12" fill="#0d2224" stroke="#2dd4bf" stroke-width="2"/>
+          <text x="738" y="220" fill="#5eead4" font-size="13.5" font-weight="bold" text-anchor="middle">📏 ⑧ 多基因遺傳（鐘形分布）</text>
+          <!-- Bell curve -->
+          <path d="M635,292 Q685,290 710,256 Q738,224 766,256 Q791,290 841,292" fill="none" stroke="#2dd4bf" stroke-width="4"/>
+          <line x1="630" y1="294" x2="846" y2="294" stroke="#64748b" stroke-width="2"/>
+          <text x="738" y="315" fill="#fde047" font-size="11.5" text-anchor="middle">身高・膚色：多對基因＋環境影響</text>
+        </svg>
+      </div>
+      <div class="grid-2">
+        <div class="lbl-card">
+          <strong id="lblLeftTitle" style="color:#99f6e4; display:block; margin-bottom:10px;"></strong>
+          <div id="lblLeftSlots"></div>
+        </div>
+        <div class="lbl-card">
+          <strong id="lblRightTitle" style="color:#7dd3fc; display:block; margin-bottom:10px;"></strong>
+          <div id="lblRightSlots"></div>
+        </div>
+      </div>
+      <div style="font-size:0.8rem; color:#fde047; margin-top:6px;">🏷️ 名詞牌庫（點選標籤即可依序填入選中空格；點已填空格可收回）：</div>
+      <div class="bank" id="lblBank"></div>
+      <div class="feedback" id="lblFb"></div>
+      <div class="btn-row">
+        <button class="btn teal" id="lblCheckBtn" type="button">✅ 送出 8 格填圖批改</button>
+        <button class="btn primary" id="lblUploadBtn" type="button" style="display:none;">☁️ 送出至全班錯題人數統計</button>
+        <button class="btn outline" id="lblClearBtn" type="button">🧹 清空重填</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Unified Class Dashboard Modal -->
+  <div class="modal-bg" id="dashModal">
+    <div class="dash">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+        <h2 style="font-size:1.15rem;">📊 全班即時統計看板（實驗趨勢 × 路徑正確率 × 填圖錯題人數）</h2>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn outline" id="dashRefreshBtn" type="button">⟳ 同步雲端</button>
+          <button class="btn outline" id="dashDemoBtn" type="button">🧪 預覽 20 人示範數據</button>
+          <button class="btn outline" id="dashCsvBtn" type="button">📥 匯出錯題 CSV</button>
+          <button class="btn outline" id="closeDashBtn" type="button" style="border-color:var(--red); color:#ff7b93;">✕ 關閉</button>
+        </div>
+      </div>
+      <div class="btn-row" style="justify-content:flex-start; margin-bottom:12px;" id="dashTabs">
+        <button class="btn primary" data-dt="label" type="button">🩻 填圖各題錯題人數</button>
+        <button class="btn outline" data-dt="order" type="button">🧠 排序測驗正確率</button>
+        <button class="btn outline" data-dt="exp" type="button">📏 實驗五次趨勢</button>
+      </div>
+      <div id="dashContent"></div>
+    </div>
+  </div>
+
+  <script>
+    const UNIT_CONFIG = {"unit_id": "bio7b-ch2-1-genetics", "grade": "國中自然科學第二冊（七下生物）", "chapter": "第 2 章 遺傳｜2-1～2-2 孟德爾遺傳法則與人類遺傳", "title": "遺傳法則（孟德爾・棋盤方格・血型與性別）", "subtitle": "科技輔助自主學習四學模式公開授課完整套件", "comic_theme": "豌豆密碼偵探：孟德爾棋盤與血型性別大解密", "teacher_placeholder": "____________", "class_placeholder": "七年 ____ 班", "online_urls": {"portal": "https://otterlin.github.io/genetics-lesson-hub/", "lab": "https://otterlin.github.io/genetics-lab/"}, "learning_objectives": ["能說明孟德爾豌豆實驗的成對遺傳因子（等位基因）概念，區分顯性（T）、隱性（t）、基因型（TT/Tt/tt）與表現型（高莖/矮莖）。", "能熟練繪製棋盤方格推算子代基因型與表現型機率（Tt×Tt 得顯性:隱性＝3:1；Tt×tt 得 1:1），並理解每次生育機率皆為獨立事件。", "能正確推算人類 ABO 血型遺傳（三種等位基因 IA、IB、i，其中 IA 與 IB 皆對 i 為顯性）與人類性別決定（母親卵全為 X、父親精子含 X 或 Y，生男生女由父親精子決定且每胎機率皆 1/2）。"], "misconceptions": [{"myth": "第一胎、第二胎都生女兒了，所以第三胎生男生的機率一定會比 1/2 大得多？", "truth": "經典機率大陷阱！每一胎受精都是獨立事件，父親產生 X 與 Y 精子比例永遠 1:1，因此無論前面生幾胎，下一胎生男生女的機率永遠各為【1/2（50%）】！"}, {"myth": "爸爸 A 型、媽媽 B 型，絕對不可能生出 O 型的小孩？", "truth": "大錯特錯！只要爸爸基因型為【Iᴬi】、媽媽基因型為【Iᴮi】，兩人各給一個隱性基因 i，就能生出基因型為【ii】的 O 型寶寶（機率 1/4）！甚至 A、B、AB、O 四種血型都有可能！"}, {"myth": "生男生女是媽媽的責任，因為寶寶是在媽媽肚子裡長大的？", "truth": "毫無科學根據！女性性染色體為 XX，卵子【100% 只帶 X】；男性為 XY，精子一半帶 X、一半帶 Y，因此生男(XY)或生女(XX)是由【父親的精子】隨機決定！"}], "four_learning_flow": [{"phase": "學生自學", "minutes": 5, "color": "#0284C7", "title": "豌豆偵探・棋盤機率定標", "student_action": "閱讀《豌豆密碼偵探》四格彩漫，猜想兩株異基因型高莖豌豆（Tt×Tt）生出矮莖寶寶的機率，寫下 5 輪模擬預測。", "teacher_action": "以「高個子父母生出美人尖／單眼皮」與「A 型爸＋B 型媽生出 O 型娃」懸疑案導入孟德爾法則。"}, {"phase": "組內共學", "minutes": 18, "color": "#16A34A", "title": "雙硬幣模擬 Tt×Tt 五輪顯性比例實測", "student_action": "雙人各拋 1 枚正反代表 T/t 的硬幣（每輪 20 次配對），記錄 5 輪中「顯性表型（TT＋Tt）所占百分比（%）」上傳互動實驗室，觀察全班大數據逼近 75%（3:1）！", "teacher_action": "巡視引導理解小樣本波動 vs. 大數法則，連結「每次抽配皆獨立」與棋盤方格機率意義。"}, {"phase": "組間互學", "minutes": 12, "color": "#7C3AED", "title": "遺傳推理排序 × 8 格棋盤血型性別填圖", "student_action": "挑戰 4 關「孟德爾雜交／棋盤方格計算／ABO 血型破案／性別決定陷阱排序」與「8 格遺傳法則填圖測驗」，依錯題人數看板互教解題。", "teacher_action": "大螢幕投影全班排序正確率與「各題錯題人數」，聚焦「Iᴬi × Iᴮi 四血型全包」與「獨立機率 1/2」。"}, {"phase": "教師導學", "minutes": 10, "color": "#D97706", "title": "高錯題收斂・破除重男輕女與性平遷移", "student_action": "演練「再生一胎為 O 型女孩」複合機率（血型機率 × 1/2），討論科學破除重男輕女觀念，完成學習單自評。", "teacher_action": "針對看板紅字高錯題收斂講解，總結基因位於成對同源染色體上，銜接下一節突變與生技。"}], "observation_dimensions": [{"title": "維度一：自主定標自學", "desc": "學生能運用生活血型與雙眼皮案例預測顯隱性規律並設定模擬目標。"}, {"title": "維度二：雙硬幣機率模擬共學", "desc": "雙人分工完成 5 輪模擬上傳全班看板，能以大數證據說明理論值 75%（3:1）。"}, {"title": "維度三：棋盤推理與錯題互學", "desc": "能透過排序遊戲與 8 格遺傳填圖錯題看板，主動破解獨立事件 1/2 與 ABO 血型推論。"}, {"title": "維度四：性平素養與實務遷移", "desc": "能精準計算複合遺傳機率，並以科學證據破除重男輕女迷思。"}], "discussion_prompts": ["學生在進行雙硬幣模擬 Tt×Tt 並匯整全班數據時，如何從「單組偏離 75%」到「全班平均逼近 75%」理解機率的真正意義？", "「8 格遺傳法則・血型與性別填圖錯題人數看板」顯示哪些概念（如基因型 vs. 表現型、人類 22對體+1對性染色體）最需補強？", "面對「前面連生 3 個女兒，下一胎生男機率仍為 1/2」的反直覺迷思，棋盤與獨立事件討論是否有效釐清？", "學生計算「同時滿足特定血型＋特定性別」的乘法機率時，常見的計算卡關點為何？"], "experiment": {"name": "雙硬幣模擬 Tt × Tt 五輪顯性表現型比例實測（%，理論值 75%）", "unit_label": "%", "instruction": "兩人各持一枚硬幣（正面＝顯性 T、反面＝隱性 t）同時擲出配對 20 次為 1 輪，記錄 5 輪中出現「顯性高莖（TT 或 Tt）」的百分比（%）並上傳全班看板，驗證全班平均逼近孟德爾理論值 75%（3:1）！", "sample_values": [70, 75, 80, 72, 78], "trend_hint": "單輪數值在 70%~80% 上下自然隨機波動，但 5 輪平均（75.0%）與全班大樣本精準收斂至 75%（3:1）！"}, "ordering_stages": [{"id": "Q1", "shortName": "Q1 孟德爾豌豆雜交", "title": "關卡 1 / 4｜🌱 孟德爾純品系高莖(TT) × 矮莖(tt) 經典實驗（6 步）", "desc": "遺傳學之父孟德爾怎麼發現顯性與隱性法則的？請依實驗先後排出 6 步發現歷程！", "trapNote": "💡 提示：親代純品系 TT × tt → 第一子代(F₁) 全高莖 Tt → 自花授粉 → 第二子代(F₂) 呈現 3:1！", "answer": ["p_pure", "p_gam", "f1_all", "f1_self", "f2_geno", "f2_pheno"], "cards": [{"id": "p_pure", "label": "🌱 選純品系高莖(TT)與矮莖(tt)", "sub": "豌豆自花授粉性狀穩定易觀察"}, {"id": "p_gam", "label": "✂️ 親代經減數分裂產 T 與 t 配子", "sub": "成對等位基因彼此分離"}, {"id": "f1_all", "label": "🌿 第一子代(F₁) 100% 為高莖(Tt)", "sub": "高莖 T 遮蓋矮莖 t（顯性）"}, {"id": "f1_self", "label": "🔄 讓 F₁(Tt) 進行自花授粉", "sub": "T 與 t 配子自由隨機組合"}, {"id": "f2_geno", "label": "📊 F₂ 基因型比 TT : Tt : tt ＝ 1:2:1", "sub": "隱藏的矮莖基因再度重現！"}, {"id": "f2_pheno", "label": "🏆 F₂ 表現型比 高莖 : 矮莖 ＝ 3:1", "sub": "奠定孟德爾遺傳定律基礎"}], "explain": "孟德爾鐵律：TT × tt → F₁ 全 Tt（高）→ 自交得 F₂ 基因型 1:2:1（TT:Tt:tt）、表現型 3:1（高:矮）！"}, {"id": "Q2", "shortName": "Q2 血型親子推理", "title": "關卡 2 / 4｜🩸 破案：A 型爸 × B 型媽如何生出 O 型寶寶？（5 步）", "desc": "醫院血型鑑定破案！請排出推論 A 型爸爸與 B 型媽媽生出 O 型寶寶的 5 步邏輯！", "trapNote": "", "answer": ["o_is_ii", "need_two_i", "p_geno", "punnett_4", "prob_25"], "cards": [{"id": "o_is_ii", "label": "🔍 確認 O 型寶寶基因型必為【ii】", "sub": "i 為隱性等位基因須成對表現"}, {"id": "need_two_i", "label": "🧩 推斷父母雙方各必帶一個【i】", "sub": "一條來自父方、一條來自母方"}, {"id": "p_geno", "label": "👨‍👩‍👧 鎖定爸為 Iᴬi（A型）、媽為 Iᴮi（B型）", "sub": "Iᴬ 與 Iᴮ 皆對 i 為顯性"}, {"id": "punnett_4", "label": "📐 畫棋盤得 IᴬIᴮ / Iᴬi / Iᴮi / ii", "sub": "AB、A、B、O 四種血型全都有可能！"}, {"id": "prob_25", "label": "🎯 算出每胎生出 O 型機率為 1/4", "sub": "若要 O 型女孩＝1/4 × 1/2 ＝ 1/8"}], "explain": "破案口訣：看到隱性子代（如 O 型 ii 或單眼皮 aa），立刻反推【父母雙方一定各藏一個隱性基因】！"}, {"id": "Q3", "shortName": "Q3 人類性別決定", "title": "關卡 3 / 4｜👶 人類性染色體與性別決定過程（5 步）", "desc": "人類 23 對染色體中第 23 對是性染色體！請排出精卵如何決定寶寶性別的 5 步過程！", "trapNote": "", "answer": ["mom_xx", "dad_xy", "egg_x", "sperm_xy", "zyg_sex"], "cards": [{"id": "mom_xx", "label": "👩 女性體細胞：22對體＋XX", "sub": "共 46 條，性染色體同形"}, {"id": "dad_xy", "label": "👨 男性體細胞：22對體＋XY", "sub": "共 46 條，Y 染色體較短小"}, {"id": "egg_x", "label": "🥚 媽媽減數分裂：卵子 100% 帶 X", "sub": "22條體染色體＋X（僅 1 種）"}, {"id": "sperm_xy", "label": "🧬 爸爸減數分裂：精子半數 X、半數 Y", "sub": "22＋X 或 22＋Y（比例 1:1）"}, {"id": "zyg_sex", "label": "⚖️ 精卵隨機結合：生男生女各 1/2", "sub": "X+X=女(XX)、X+Y=男(XY)由父決定"}], "explain": "人類性別由父親的精子（帶 X 或帶 Y）隨機決定，每一胎生男、生女的機率皆獨立且各為 1/2！"}, {"id": "Q4", "shortName": "Q4 遺傳機率陷阱題", "title": "關卡 4 / 4｜⚠️ 會考魔王陷阱題：正確的遺傳法則鐵律清單（5 步＋1 干擾卡）", "desc": "請選出 5 條 100% 正確的遺傳法則與人類遺傳觀念，小心避開 1 張會考常錯的假敘述干擾卡！", "trapNote": "⚠️ 陷阱注意：牌庫中有 1 張把「生男生女獨立機率」或「決定方」說錯的干擾卡，千萬別放入！", "answer": ["allele_pair", "dom_mask", "poly_h", "abo_3", "indep_half"], "cards": [{"id": "allele_pair", "label": "🧬 控制性狀的等位基因成對存在", "sub": "位於成對同源染色體相對位置"}, {"id": "dom_mask", "label": "👑 顯性基因(T)可遮蓋隱性(t)", "sub": "TT 與 Tt 表現型相同皆高莖"}, {"id": "poly_h", "label": "📏 身高與膚色屬「多基因遺傳」", "sub": "表現呈連續常態分布（鐘形）"}, {"id": "abo_3", "label": "🩸 人類 ABO 血型有 Iᴬ、Iᴮ、i 三等位", "sub": "屬複等位基因・單基因遺傳"}, {"id": "indep_half", "label": "🎲 連生三女後第四胎生男仍為 1/2", "sub": "每胎受精為獨立事件互不影響"}, {"id": "trap_mom", "label": "🚫 生男生女由媽媽的卵子決定", "sub": "嚴重錯誤觀念（干擾卡？）"}], "explain": "🔥 必考澄清：媽媽卵子只有 X，生男生女由父親精子（X 或 Y）決定，且每一胎機率永遠獨立各為 1/2！"}], "labeling_quiz": {"title": "孟德爾棋盤方格・等位基因・ABO 血型與性染色體 8 格填圖測驗", "left_panel_title": "基因概念與棋盤方格（①～④）", "right_panel_title": "人類性別決定・血型與多基因（⑤～⑧）", "class7_prompt": "由 Iᴬ、Iᴮ、i 三種等位基因控制、可生出四種血型的遺傳 ⑦ ➔", "class8_prompt": "身高與膚色由多對基因共同控制、表現呈連續分布的遺傳 ⑧ ➔", "items": [{"idx": 0, "num": "①", "id": "allele", "label": "成對等位基因（同源相對位置）", "short": "①等位基因", "hint": "一個來自父、一個來自母", "group": "基因基礎"}, {"idx": 1, "num": "②", "id": "dominant", "label": "顯性表現型（TT 與 Tt・占 3/4）", "short": "②顯性(3/4)", "hint": "只要含1個大寫即表現", "group": "棋盤方格"}, {"idx": 2, "num": "③", "id": "recessive", "label": "隱性表現型（tt・占 1/4）", "short": "③隱性(1/4)", "hint": "須兩條皆隱性才會表現", "group": "棋盤方格"}, {"idx": 3, "num": "④", "id": "ratio_31", "label": "基因型 1:2:1／表現型 3:1", "short": "④1:2:1與3:1", "hint": "Tt × Tt 經典棋盤比例", "group": "棋盤方格"}, {"idx": 4, "num": "⑤", "id": "mom_xx", "label": "女性 XX（卵子 100% 帶 X）", "short": "⑤女性XX", "hint": "體細胞 22對體＋XX", "group": "性別遺傳"}, {"idx": 5, "num": "⑥", "id": "dad_xy", "label": "男性 XY（精子決定性別・機率1/2）", "short": "⑥男性XY", "hint": "精子 22+X 或 22+Y 各半", "group": "性別遺傳"}, {"idx": 6, "num": "⑦", "id": "abo_blood", "label": "ABO 血型（Iᴬi×Iᴮi 可生四血型）", "short": "⑦ABO血型", "hint": "IᴬIᴮ=AB型、ii=O型", "group": "人類血型"}, {"idx": 7, "num": "⑧", "id": "polygenic", "label": "多基因遺傳（身高・膚色連續分布）", "short": "⑧多基因遺傳", "hint": "非單一二分法・受環境影響", "group": "遺傳類型"}]}, "worksheet_missions": [{"badge": "MISSION 01｜自學定標", "title": "棋盤方格與血型懸案定標", "comic_dialogue": "「高莖豌豆(Tt)自花授粉居然生出矮莖寶寶！A 型爸跟 B 型媽也生出 O 型寶寶，這可能嗎？」", "prompt": "1. Tt × Tt 理論上基因型比 TT:Tt:tt ＝【 ________ 】、表現型比 高:矮 ＝【 ______ 】。\n2. 預測：A 型爸（Iᴬi）與 B 型媽（Iᴮi）【 可能 / 不可能 】生出 O 型（ii）寶寶。", "lines": 2, "answer_key": "1. 1:2:1、3:1。　2. 可能（機率 1/4）。"}, {"badge": "MISSION 02｜共學實測", "title": "雙硬幣模擬 Tt×Tt 五輪大數據", "comic_dialogue": "「拋 20 次也許是 70% 或 80%，但把全班五輪合起來看看——是不是逼近 75%（3:1）？」", "prompt": "登錄 5 輪顯性百分比並回答：單輪雖有波動，但總次數越多越接近理論值【 ____ 】%；這證明每胎遺傳都是【 獨立 / 互相影響 】事件。", "lines": 2, "answer_key": "75%、獨立事件。"}, {"badge": "MISSION 03｜互學破迷思", "title": "ABO 血型與性別決定實戰", "comic_dialogue": "「爸爸是 AB 型（IᴬIᴮ）、媽媽是 O 型（ii），他們絕對生不出哪兩種血型的小孩？」", "prompt": "1. AB 型（IᴬIᴮ）× O 型（ii）子代可能血型為【 ________ 】，絕對不可能生出【 ________ 】。\n2. 連生三胎女孩後，第四胎生男孩的機率為【 ____ 】，且由【 父親精子 / 母親卵子 】決定。", "lines": 2, "answer_key": "1. A 型（Iᴬi）或 B 型（Iᴮi）；AB 型與 O 型。　2. 1/2（50%）、父親精子。"}, {"badge": "MISSION 04｜素養遷移", "title": "複合機率計算與性平宣言", "comic_dialogue": "「同時計算『血型＋性別』要記得相乘喔！學會遺傳科學也能打破重男輕女迷思！」", "prompt": "1. Iᴬi（爸）× Iᴮi（媽）生出「O 型男孩」的機率 ＝ ( ___ ) × ( ___ ) ＝【 ____ 】。\n2. 請以性染色體科學證據寫下一句破除重男輕女觀念的宣言：", "lines": 2, "answer_key": "1. (1/4) × (1/2) ＝ 1/8。　2. 媽媽卵子只含 X，生男生女由父親精子隨機決定各 1/2，男孩女孩一樣珍貴！"}], "slides": [{"title": "七下生物 2-1～2-2｜孟德爾遺傳法則與人類遺傳", "subtitle": "國中自然第二冊｜科技輔助自主學習四學模式", "bullets": ["單元核心：顯隱性與等位基因 × 棋盤方格 × 人類 ABO 血型 × 性染色體性別決定", "四學流程：學生自學 → 組內共學 → 組間互學 → 教師導學", "數位工具：五輪硬幣模擬看板、4 關推理排序、8 格遺傳填圖錯題統計"], "callout": "🧬 豌豆密碼偵探出動！用棋盤方格算透高矮、血型與生男生女的秘密！"}, {"title": "今日學習目標與自學定標", "subtitle": "從孟德爾修道院的豌豆田，走進人類血型與性別密碼", "bullets": ["區分基因型（TT/Tt/tt）與表現型（高莖/矮莖），精準操作棋盤方格", "運用複等位基因（Iᴬ、Iᴮ、i）推算 ABO 血型親子遺傳機率", "說明人類性染色體（XX/XY）性別決定機制與獨立事件 1/2 鐵律"], "callout": "📝 請在學習單 MISSION 01 完成 Tt×Tt 與 A×B 血型懸案預測！"}, {"title": "孟德爾豌豆實驗：為何選豌豆大成功？", "subtitle": "遺傳學之父用數學統計揭開生命密碼", "bullets": ["豌豆優點：生長快、易栽種、自花授粉純品系易得、具有 7 對明顯對比性狀（高矮、圓皺）", "關鍵發現：純高(TT) × 純矮(tt) ➔ F₁ 全高(Tt) ➔ F₁ 自交 ➔ F₂ 高:矮 ＝ 【3 : 1】", "核心概念：控制性狀的遺傳因子（等位基因）位於【同源染色體相對位置】上成對存在！"], "callout": "💡 顯隱性定義：異基因型（Tt）時，表現出來的 T 叫顯性，被遮蓋的 t 叫隱性！"}, {"title": "必殺工具：棋盤方格與三大經典比例", "subtitle": "先把父母配子寫在左邊和上面，再十字交會填滿 4 格！", "bullets": ["① Tt × Tt ➔ 基因型 TT:Tt:tt = 【1:2:1】｜表現型 高:矮 = 【3:1】（顯性 75%、隱性 25%）", "② Tt × tt ➔ 基因型 Tt:tt = 【1:1】｜表現型 高:矮 = 【1:1】（各 50%，測交常用！）", "③ TT × 任意基因型 ➔ 子代 100% 表現為顯性！"], "callout": "🔍 反推神技：只要子代出現隱性（tt／單眼皮 aa），父母雙方【一定各藏 1 個小寫】！"}, {"title": "組內共學：雙硬幣模擬 Tt×Tt 五輪實測", "subtitle": "親手體驗小樣本波動與大數法則逼近 75%", "bullets": ["兩人各代表父(Tt)與母(Tt)，每拋一次硬幣代表減數分裂隨機給出 T 或 t 配子", "每輪記錄 20 次配對中的顯性比例（%），連做 5 輪上傳互動實驗室", "觀察全班平均數值如何精準貼近孟德爾理論值 75%（3:1）！"], "callout": "🎲 科學精神：真實實驗不會每次剛好 75.0%，樣本越多越接近理論機率！"}, {"title": "人類單基因 vs. 多基因遺傳", "subtitle": "為什麼血型只有 4 種，身高卻有千百種？", "bullets": ["單基因遺傳（一對等位基因控制）：美人尖、捲舌、耳垂分離緊貼、ABO 血型", "多基因遺傳（多對基因共同累加＋受環境影響）：身高、體重、膚色、智商", "多基因性狀在族群中呈現【連續性的鐘形（常態）分布】！"], "callout": "📏 生活例子：同卵雙胞胎基因 100% 相同，但後天營養與運動不同，身高仍會有差異！"}, {"title": "會考必殺：人類 ABO 血型遺傳全解析", "subtitle": "三種等位基因（Iᴬ、Iᴮ、i），其中 Iᴬ 與 Iᴮ 為共顯性！", "bullets": ["A 型：IᴬIᴬ 或 Iᴬi ｜ B 型：IᴮIᴮ 或 Iᴮi ｜ AB 型：IᴬIᴮ ｜ O 型：ii", "黃金案例 1：Iᴬi(A) × Iᴮi(B) ➔ 四種血型（AB、A、B、O）機率各 1/4！", "黃金案例 2：IᴬIᴮ(AB) × ii(O) ➔ 只可能生出 A 型(1/2) 或 B 型(1/2)，絕無 AB 與 O 型！"], "callout": "🩸 秒殺口訣：「O 型是 ii 必由父母各給一個 i；AB 型絕生不出 O 型娃！」"}, {"title": "人類性染色體與性別決定（科學破除偏見）", "subtitle": "22 對體染色體 ＋ 1 對性染色體（XX 或 XY）", "bullets": ["女性體細胞：22 對體 ＋ XX ➔ 卵子只有 1 種（22＋X）", "男性體細胞：22 對體 ＋ XY ➔ 精子有 2 種（22＋X 與 22＋Y，比例 1:1）", "生男（XY）或生女（XX）由【父親的精子】隨機決定，每胎機率永遠獨立各為【1/2】！"], "callout": "⚖️ 複合機率：求「某血型＋某性別」＝（該血型機率）×（1/2）！"}, {"title": "組間互學一：4 關遺傳推理與陷阱排序", "subtitle": "把孟德爾步驟、血型破案與性別邏輯一次排對！", "bullets": ["Q1 孟德爾豌豆雜交 6 步｜Q2 A×B 生出 O 型破案 5 步", "Q3 人類性別決定 5 步｜Q4 遺傳鐵律陷阱題（避開媽媽決定性別！）", "大螢幕即時檢視全班答對率並進行跨組解說"], "callout": "🎮 切換「🧠 科學路徑排序遊戲」，挑戰 4 關滿分！"}, {"title": "組間互學二：8 格遺傳法則填圖錯題診斷", "subtitle": "即時統計全班各題錯題人數，攻克棋盤與血型盲點！", "bullets": ["對照棋盤方格、同源等位基因、XX/XY 與 ABO 血型 8 格 SVG 完成填答", "看板立即依「錯題人數高→低」顯示紅字高錯題與名單", "由答對同學上台示範「Iᴬi × Iᴮi 四宮格秒解」與複合機率算法"], "callout": "🩻 切換「🩻 8 格圖解填圖測驗」，挑戰全班零錯題！"}, {"title": "進階挑戰：同卵雙胞胎 vs. 異卵雙胞胎", "subtitle": "為什麼有些雙胞胎長得一模一樣，有些卻龍鳳胎？", "bullets": ["同卵雙胞胎：1 顆精＋1 顆卵受精後早期分裂為 2 胚胎 ➔ 基因 100% 相同、性別與血型必相同！", "異卵雙胞胎：2 顆卵分別與 2 顆精結合 ➔ 就像一般兄弟姊妹，性別與血型可不同（龍鳳胎必為異卵！）"], "callout": "👯 秒懂重點：看到龍鳳胎（一男一女），100% 一定是異卵雙胞胎！"}, {"title": "課堂總結與課後線上議課", "subtitle": "自主學習四學檢核與性平反思", "bullets": ["今日完成：五輪硬幣模擬登錄、4 關推理排序、8 格遺傳填圖", "請完成《豌豆密碼偵探》學習單 MISSION 04 複合機率與宣言", "感謝觀課師長指導，敬請掃碼填寫線上議課建議表！"], "callout": "🌟 豌豆密碼偵探破案大成功！"}]};
+    const STORAGE_API = 'srl_gas_api_url_' + (UNIT_CONFIG.unit_id || 'default');
+    const LKEY_EXP = 'srl_loc_exp_' + (UNIT_CONFIG.unit_id || 'default');
+    const LKEY_ORD = 'srl_loc_ord_' + (UNIT_CONFIG.unit_id || 'default');
+    const LKEY_LBL = 'srl_loc_lbl_' + (UNIT_CONFIG.unit_id || 'default');
+
+    let gasApiUrl = '';
+    let cloudData = { experiment:{records:[]}, pathway:{records:[]}, labeling:{records:[]} };
+    let dashTab = 'label';
+
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const shuffle = a => { const x = a.slice(); for (let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; };
+    const getLoc = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch(_) { return []; } };
+    const saveLoc = (k, rec) => { const l = getLoc(k); l.unshift(rec); localStorage.setItem(k, JSON.stringify(l.slice(0, 100))); };
+
+    // Init Header & Mode Switch
+    document.getElementById('labTitle').textContent = `⚡ ${UNIT_CONFIG.title}｜互動實驗室`;
+    document.getElementById('labSub').textContent = `${UNIT_CONFIG.grade} • ${UNIT_CONFIG.chapter}`;
+    function setMode(m) {
+      document.querySelectorAll('.mode-btn').forEach(b => {
+        b.className = 'mode-btn' + (b.dataset.mode === m ? (m==='exp'?' act-exp':(m==='order'?' act-ord':' act-lbl')) : '');
+      });
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === `panel-${m}`));
+    }
+    document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+    // --- MODE 1: Experiment ---
+    const expCfg = UNIT_CONFIG.experiment || { name:'實驗登錄', unit_label:'', instruction:'', sample_values:[10,9,8,7,6], trend_hint:'' };
+    document.getElementById('expTitle').textContent = `📏 ${expCfg.name}`;
+    document.getElementById('expDesc').textContent = expCfg.instruction;
+    document.getElementById('expInputs').innerHTML = [0,1,2,3,4].map(i => `<div class="trial-box"><label style="font-size:0.8rem;color:#bbf7d0;">第 ${i+1} 次 (${esc(expCfg.unit_label)})</label><input type="number" step="any" id="ev-${i}" placeholder="數值" /></div>`).join('');
+    const evInputs = [0,1,2,3,4].map(i => document.getElementById(`ev-${i}`));
+    function recalcExp() {
+      const vs = evInputs.map(el => parseFloat(el.value));
+      if (vs.every(v => !isNaN(v))) {
+        const avg = vs.reduce((a,b)=>a+b,0)/5;
+        const sd = Math.sqrt(vs.reduce((a,v)=>a+Math.pow(v-avg,2),0)/5);
+        const diff = vs[4] - vs[0];
+        document.getElementById('expAvg').textContent = `${avg.toFixed(1)} ${expCfg.unit_label}`;
+        document.getElementById('expSd').textContent = `±${sd.toFixed(1)}`;
+        document.getElementById('expDiff').textContent = `${diff>0?'+':''}${diff.toFixed(1)}`;
+        document.getElementById('expHint').textContent = expCfg.trend_hint || '已計算完成';
+      }
+    }
+    evInputs.forEach(el => el.addEventListener('input', recalcExp));
+    document.getElementById('fillSampleBtn').addEventListener('click', () => { (expCfg.sample_values||[240,225,212,200,190]).forEach((v,i)=>{ evInputs[i].value = v; }); recalcExp(); });
+    document.getElementById('clearExpBtn').addEventListener('click', () => { evInputs.forEach(e=>e.value=''); document.getElementById('expAvg').textContent='--'; });
+    document.getElementById('uploadExpBtn').addEventListener('click', async () => {
+      const name = document.getElementById('nameInput').value.trim(), seat = document.getElementById('seatInput').value.trim();
+      const times = evInputs.map(el => parseFloat(el.value));
+      const msg = document.getElementById('expMsg');
+      if (!name || times.some(isNaN)) { msg.className='feedback err show'; msg.textContent='⚠️ 請填妥姓名與全部 5 次數值！'; return; }
+      const avg = Number((times.reduce((a,b)=>a+b,0)/5).toFixed(1)), diff51 = Number((times[4]-times[0]).toFixed(1));
+      const rec = { seat, name, modeLabel: expCfg.name, times, avg, diff51 };
+      saveLoc(LKEY_EXP, rec);
+      if (gasApiUrl) {
+        try { await fetch(gasApiUrl, { method:'POST', redirect:'follow', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ ...rec, mode:'experiment' }) }); } catch(_) {}
+      }
+      msg.className='feedback ok show'; msg.textContent=`✅ ${name} 的五次實驗數據（平均 ${avg} ${expCfg.unit_label}）已送出！`;
+    });
+
+    // --- MODE 2: Ordering Game (4 Stages) ---
+    const STAGES = UNIT_CONFIG.ordering_stages || [];
+    let ordIdx = 0, ordBanks = STAGES.map(s => shuffle(s.cards)), ordPlaced = STAGES.map(s => new Array(s.answer.length).fill(null));
+    let ordChecked = STAGES.map(() => false), ordFirst = STAGES.map(() => null), ordStart = Date.now();
+    function renderOrder() {
+      const st = STAGES[ordIdx]; if (!st) return;
+      const cmap = Object.fromEntries(st.cards.map(c => [c.id, c]));
+      document.getElementById('ordTabs').innerHTML = STAGES.map((s,i) => {
+        const icon = ordFirst[i]===true?'✅':(ordFirst[i]===false?'❌':(i===ordIdx?'🔵':'⚪'));
+        return `<button class="btn ${i===ordIdx?'pink':'outline'}" data-os="${i}" type="button" style="justify-content:space-between;"><span>${esc(s.shortName)}</span><span>${icon}</span></button>`;
+      }).join('');
+      document.querySelectorAll('[data-os]').forEach(b => b.addEventListener('click', () => { ordIdx = Number(b.dataset.os); renderOrder(); }));
+      document.getElementById('ordTitle').textContent = st.title;
+      document.getElementById('ordDesc').textContent = st.desc;
+      document.getElementById('ordTrap').textContent = st.trapNote || '';
+      const pl = ordPlaced[ordIdx], chk = ordChecked[ordIdx];
+      document.getElementById('ordSlots').innerHTML = pl.map((cid, i) => {
+        const c = cid ? cmap[cid] : null;
+        const cls = 'slot' + (c?' filled':'') + (chk?(cid===st.answer[i]?' ok':' err'):'');
+        return `${i>0?'<span style="color:var(--pink);font-weight:900;">➔</span>':''}<div class="${cls}" data-rm="${i}"><div style="font-size:0.7rem;color:var(--muted);">步驟 ${i+1}</div><div style="font-weight:800;font-size:0.84rem;">${c?esc(c.label):'點下方卡片'}</div></div>`;
+      }).join('');
+      document.querySelectorAll('[data-rm]').forEach(el => el.addEventListener('click', () => { pl[Number(el.dataset.rm)] = null; ordChecked[ordIdx] = false; renderOrder(); }));
+      const used = new Set(pl.filter(Boolean));
+      document.getElementById('ordBank').innerHTML = ordBanks[ordIdx].filter(c => !used.has(c.id)).map(c =>
+        `<button class="chip" data-add="${c.id}" type="button">${esc(c.label)}<div style="font-size:0.7rem;color:var(--muted);">${esc(c.sub||'')}</div></button>`
+      ).join('') || '<span style="color:var(--muted);font-size:0.82rem;">卡片已全部填入空格！</span>';
+      document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => {
+        const ei = pl.indexOf(null); if (ei >= 0) { pl[ei] = b.dataset.add; ordChecked[ordIdx] = false; renderOrder(); }
+      }));
+      const fb = document.getElementById('ordFb');
+      if (chk) {
+        const ok = pl.every((id, i) => id === st.answer[i]);
+        fb.className = 'feedback show ' + (ok ? 'ok' : 'err');
+        fb.innerHTML = (ok ? '<strong>🎉 本關排序完全正確！</strong> ' : '<strong>❌ 部分順序有誤！</strong> ') + `<br/>💡 解析：${esc(st.explain)}`;
+      } else fb.className = 'feedback';
+      document.getElementById('ordNextBtn').style.display = (chk && ordIdx < STAGES.length - 1) ? 'inline-flex' : 'none';
+      document.getElementById('ordUploadBtn').style.display = ordFirst.every(v => v !== null) ? 'inline-flex' : 'none';
+    }
+    document.getElementById('ordCheckBtn').addEventListener('click', () => {
+      const st = STAGES[ordIdx], pl = ordPlaced[ordIdx];
+      if (pl.some(v => v === null)) { const fb=document.getElementById('ordFb'); fb.className='feedback show err'; fb.textContent='⚠️ 請將全部空格排滿再送出檢查！'; return; }
+      const ok = pl.every((id, i) => id === st.answer[i]);
+      ordChecked[ordIdx] = true;
+      if (ordFirst[ordIdx] === null) ordFirst[ordIdx] = ok;
+      renderOrder();
+    });
+    document.getElementById('ordClearBtn').addEventListener('click', () => { ordPlaced[ordIdx] = new Array(STAGES[ordIdx].answer.length).fill(null); ordChecked[ordIdx] = false; renderOrder(); });
+    document.getElementById('ordNextBtn').addEventListener('click', () => { if (ordIdx < STAGES.length - 1) { ordIdx++; renderOrder(); } });
+    document.getElementById('ordUploadBtn').addEventListener('click', async () => {
+      const name = document.getElementById('nameInput').value.trim(), seat = document.getElementById('seatInput').value.trim();
+      const fb = document.getElementById('ordFb');
+      if (!name) { fb.className='feedback show err'; fb.textContent='⚠️ 請先於上方輸入姓名！'; return; }
+      const results = ordFirst.map(Boolean), cc = results.filter(Boolean).length, acc = Math.round((cc / STAGES.length) * 100);
+      const mis = STAGES.filter((_,i)=>!results[i]).map(s=>s.shortName).join('、') || '✨ 全對';
+      const rec = { seat, name, results, correctCount: cc, accuracy: acc, durationSec: Math.floor((Date.now()-ordStart)/1000), misconception: mis };
+      saveLoc(LKEY_ORD, rec);
+      if (gasApiUrl) { try { await fetch(gasApiUrl, { method:'POST', redirect:'follow', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ type:'pathway', ...rec }) }); } catch(_) {} }
+      fb.className='feedback show ok'; fb.textContent=`🎉 ${name} 的排序測驗（${cc}/${STAGES.length} 題正確，${acc}%）已送出至全班看板！`;
+    });
+
+    // --- MODE 3: 8-Blank Labeling Quiz (With Wrong-Count Analytics) ---
+    const LCFG = UNIT_CONFIG.labeling_quiz || { title:'8 格填圖測驗', items:[] };
+    const LITEMS = LCFG.items || [];
+    const LMAP = Object.fromEntries(LITEMS.map(it => [it.id, it]));
+    let lblBank = shuffle(LITEMS), lblPlaced = new Array(LITEMS.length).fill(null), lblSel = 0, lblChecked = false, lblFirst = null, lblStart = Date.now();
+    document.getElementById('lblMainTitle').textContent = `🩻 ${LCFG.title}`;
+    document.getElementById('lblLeftTitle').textContent = LCFG.left_panel_title || '區塊一（①～③ ＋ ⑦）';
+    document.getElementById('lblRightTitle').textContent = LCFG.right_panel_title || '區塊二（④～⑥ ＋ ⑧）';
+
+    function renderLabelQuiz() {
+      const makeSlotHtml = idx => {
+        const it = LITEMS[idx]; if (!it) return '';
+        const pid = lblPlaced[idx], pObj = pid ? LMAP[pid] : null;
+        const ok = lblChecked && pid === it.id, err = lblChecked && pid !== it.id;
+        const cls = 'lbl-slot' + (pObj?' filled':'') + (idx===lblSel&&!lblChecked?' sel':'') + (ok?' ok':'') + (err?' err':'');
+        return `<div class="${cls}" data-ls="${idx}"><div><strong style="color:#5eead4;">${esc(it.num)}</strong> <span style="font-size:0.76rem;color:var(--muted);">(${esc(it.hint)})</span></div><div style="text-align:right;"><strong style="color:#fff;">${pObj?esc(pObj.label):'點擊填入'}</strong>${err?`<div style="font-size:0.7rem;color:#fde047;">正解：${esc(it.label)}</div>`:''}</div></div>`;
+      };
+      document.getElementById('lblLeftSlots').innerHTML = [0,1,2,6].map(makeSlotHtml).join('');
+      document.getElementById('lblRightSlots').innerHTML = [3,4,5,7].map(makeSlotHtml).join('');
+      document.querySelectorAll('[data-ls]').forEach(el => el.addEventListener('click', () => {
+        const i = Number(el.dataset.ls);
+        if (lblPlaced[i]) { lblPlaced[i] = null; lblSel = i; lblChecked = false; } else { lblSel = i; }
+        renderLabelQuiz();
+      }));
+      const used = new Set(lblPlaced.filter(Boolean));
+      document.getElementById('lblBank').innerHTML = lblBank.filter(it => !used.has(it.id)).map(it =>
+        `<button class="chip" data-lc="${it.id}" type="button">${esc(it.label)}</button>`
+      ).join('') || '<span style="color:var(--muted);font-size:0.82rem;">全部 8 張標籤已填入，請點「✅ 送出 8 格填圖批改」！</span>';
+      document.querySelectorAll('[data-lc]').forEach(b => b.addEventListener('click', () => {
+        const target = (lblSel >= 0 && !lblPlaced[lblSel]) ? lblSel : lblPlaced.indexOf(null);
+        if (target >= 0) { lblPlaced[target] = b.dataset.lc; lblChecked = false; const nx = lblPlaced.indexOf(null); lblSel = nx >= 0 ? nx : -1; renderLabelQuiz(); }
+      }));
+    }
+    document.getElementById('lblCheckBtn').addEventListener('click', () => {
+      const fb = document.getElementById('lblFb');
+      if (lblPlaced.some(v => v === null)) { fb.className='feedback show err'; fb.textContent='⚠️ 請將全部 8 格填完再批改！'; return; }
+      lblChecked = true;
+      const res = LITEMS.map((it, i) => lblPlaced[i] === it.id);
+      if (!lblFirst) lblFirst = res;
+      const cc = res.filter(Boolean).length, wc = res.length - cc;
+      const missed = LITEMS.filter((_,i)=>!res[i]).map(it=>it.short).join('、');
+      fb.className = 'feedback show ' + (wc === 0 ? 'ok' : 'err');
+      fb.innerHTML = wc === 0 ? '<strong>🎉 全部 8 格完全正確（100 分）！</strong> 請點擊送出匯入全班看板！' : `<strong>📋 批改完成：答對 ${cc}/8 格，錯 ${wc} 題（${esc(missed)}）</strong>，紅框處已顯示正確答案！`;
+      document.getElementById('lblUploadBtn').style.display = 'inline-flex';
+      renderLabelQuiz();
+    });
+    document.getElementById('lblClearBtn').addEventListener('click', () => { lblPlaced.fill(null); lblSel=0; lblChecked=false; lblFirst=null; document.getElementById('lblFb').className='feedback'; document.getElementById('lblUploadBtn').style.display='none'; renderLabelQuiz(); });
+    document.getElementById('lblUploadBtn').addEventListener('click', async () => {
+      const name = document.getElementById('nameInput').value.trim(), seat = document.getElementById('seatInput').value.trim();
+      const fb = document.getElementById('lblFb');
+      if (!name) { fb.className='feedback show err'; fb.textContent='⚠️ 請先於上方輸入姓名！'; return; }
+      const results = lblFirst.slice(0, 8), cc = results.filter(Boolean).length, wc = 8 - cc, score = Number(((cc/8)*100).toFixed(1));
+      const wrongSummary = wc ? '錯：' + LITEMS.filter((_,i)=>!results[i]).map(it=>it.short).join('、') : '✨ 8格全對';
+      const rec = { seat, name, results, correctCount: cc, wrongCount: wc, score, durationSec: Math.floor((Date.now()-lblStart)/1000), wrongSummary };
+      saveLoc(LKEY_LBL, rec);
+      if (gasApiUrl) { try { await fetch(gasApiUrl, { method:'POST', redirect:'follow', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ type:'labeling', ...rec }) }); } catch(_) {} }
+      fb.className='feedback show ok'; fb.textContent=`🎉 ${name} 的填圖成績（答對 ${cc}/8、錯 ${wc} 題）已計入全班錯題人數統計！`;
+    });
+
+    // --- Unified Class Dashboard Modal ---
+    async function syncCloud() {
+      if (!gasApiUrl) { renderDash(); return; }
+      try {
+        const sep = gasApiUrl.includes('?') ? '&' : '?';
+        const d = await (await fetch(`${gasApiUrl}${sep}type=admin_summary&_t=${Date.now()}`, { redirect:'follow' })).json();
+        if (d.ok) cloudData = d;
+      } catch(_) {}
+      renderDash();
+    }
+    const getList = (key, locKey) => (cloudData[key] && cloudData[key].records && cloudData[key].records.length) ? cloudData[key].records : getLoc(locKey);
+    function renderDash() {
+      document.querySelectorAll('#dashTabs button').forEach(b => b.className = 'btn ' + (b.dataset.dt===dashTab?'primary':'outline'));
+      const box = document.getElementById('dashContent');
+      if (dashTab === 'label') {
+        const list = getList('labeling', LKEY_LBL), n = list.length;
+        const wc = [0,0,0,0,0,0,0,0], wNames = [[],[],[],[],[],[],[],[]];
+        list.forEach(r => (r.results||[]).slice(0,8).forEach((ok,i)=>{ if(!ok){ wc[i]++; wNames[i].push(r.name); } }));
+        const ranked = LITEMS.map((it,i)=>({ it, w:wc[i], pct:n?Math.round((wc[i]/n)*100):0, names:wNames[i] })).sort((a,b)=>b.w-a.w);
+        box.innerHTML = `<div class="grid-4"><div class="kpi"><div>作答人數</div><div class="k-v" style="color:var(--teal);">${n} 人</div></div><div class="kpi"><div>平均得分</div><div class="k-v" style="color:var(--green);">${n?(list.reduce((a,r)=>a+Number(r.score||0),0)/n).toFixed(1):'--'} 分</div></div><div class="kpi"><div>🚨 錯題最多</div><div class="k-v" style="color:#ff7b93;font-size:1rem;">${ranked[0]&&ranked[0].w>0?`${ranked[0].it.short}(錯${ranked[0].w}人)`:'無錯題'}</div></div><div class="kpi"><div>8 格全對</div><div class="k-v">${list.filter(r=>r.wrongCount===0).length} 人</div></div></div>` +
+          `<div class="grid-2">${ranked.map(x=>`<div style="background:rgba(30,41,59,0.85);border-left:4px solid ${x.pct>=30?'#ff3b5c':(x.pct>=15?'#facc15':'#4ade80')};border-radius:9px;padding:8px 10px;font-size:0.82rem;"><div style="display:flex;justify-content:space-between;"><strong>${esc(x.it.short)}</strong><strong>錯 ${x.w} 人 (${x.pct}%)</strong></div><div style="font-size:0.74rem;color:var(--muted);margin-top:3px;">答錯名單：${x.names.length?esc(x.names.join('、')):'全員答對！'}</div></div>`).join('')}</div>` +
+          (n ? `<table><thead><tr><th>座號</th><th>姓名</th>${LITEMS.map(it=>`<th>${it.num}</th>`).join('')}<th>錯題數</th><th>得分</th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(r.seat)}</td><td>${esc(r.name)}</td>${(r.results||[]).slice(0,8).map(ok=>`<td>${ok?'✅':'❌'}</td>`).join('')}<td style="color:#ff7b93;font-weight:800;">錯${r.wrongCount}題</td><td>${r.score}</td></tr>`).join('')}</tbody></table>` : '');
+      } else if (dashTab === 'order') {
+        const list = getList('pathway', LKEY_ORD), n = list.length;
+        box.innerHTML = n ? `<table><thead><tr><th>座號</th><th>姓名</th>${STAGES.map(s=>`<th>${esc(s.shortName)}</th>`).join('')}<th>正確率</th><th>診斷</th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(r.seat)}</td><td>${esc(r.name)}</td>${(r.results||[]).map(ok=>`<td>${ok?'✅':'❌'}</td>`).join('')}<td style="color:var(--pink);font-weight:800;">${r.accuracy}%</td><td>${esc(r.misconception)}</td></tr>`).join('')}</tbody></table>` : '<p style="text-align:center;color:var(--muted);padding:20px;">尚無排序測驗紀錄，可點上方「🧪 預覽 20 人示範數據」。</p>';
+      } else {
+        const list = getList('experiment', LKEY_EXP), n = list.length;
+        box.innerHTML = n ? `<table><thead><tr><th>座號</th><th>姓名</th><th>第1次</th><th>第2次</th><th>第3次</th><th>第4次</th><th>第5次</th><th>平均</th><th>第5-第1</th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(r.seat)}</td><td>${esc(r.name)}</td>${(r.times||[]).map(t=>`<td>${t}</td>`).join('')}<td style="color:var(--green);font-weight:800;">${r.avg}</td><td>${r.diff51}</td></tr>`).join('')}</tbody></table>` : '<p style="text-align:center;color:var(--muted);padding:20px;">尚無實驗數據。</p>';
+      }
+    }
+
+    function openDash(t) { dashTab = t || dashTab; document.getElementById('dashModal').classList.add('open'); syncCloud(); }
+    document.getElementById('openDashBtn').addEventListener('click', () => openDash());
+    document.getElementById('ordOpenDashBtn').addEventListener('click', () => openDash('order'));
+    document.getElementById('lblOpenDashBtn').addEventListener('click', () => openDash('label'));
+    document.getElementById('closeDashBtn').addEventListener('click', () => document.getElementById('dashModal').classList.remove('open'));
+    document.querySelectorAll('#dashTabs button').forEach(b => b.addEventListener('click', () => { dashTab = b.dataset.dt; renderDash(); }));
+    document.getElementById('dashRefreshBtn').addEventListener('click', syncCloud);
+    document.getElementById('dashDemoBtn').addEventListener('click', () => {
+      const names = ['陳品睿','林宥廷','黃語彤','張子軒','李品妍','王冠宇','吳思妤','劉承翰','蔡宜臻','楊柏翰','許芷晴','鄭宇辰','謝心語','郭秉宸','曾詠晴','洪楷翔','邱沛珊','周彥廷','徐子晴','孫浩宇'];
+      cloudData.labeling.records = names.map((nm,i)=>{ const r=[i%10!==0,i%7!==1,i%5!==2,i%4!==0,i%3!==1,i%3!==2,i%4!==1,i%4!==1]; const cc=r.filter(Boolean).length; return { seat:`${i+1}號`, name:nm, results:r, correctCount:cc, wrongCount:8-cc, score:Number(((cc/8)*100).toFixed(1)) }; });
+      cloudData.pathway.records = names.map((nm,i)=>{ const r=[i%6!==0,i%8!==1,i%4!==2,i%3!==0]; const cc=r.filter(Boolean).length; return { seat:`${i+1}號`, name:nm, results:r, correctCount:cc, accuracy:Math.round((cc/4)*100), misconception:cc===4?'✨全對':'部分順序有誤' }; });
+      cloudData.experiment.records = names.map((nm,i)=>{ const sv=expCfg.sample_values||[240,225,212,200,190]; const ts=sv.map(v=>Math.round(v+(i%5)*6)); const avg=Number((ts.reduce((a,b)=>a+b,0)/5).toFixed(1)); return { seat:`${i+1}號`, name:nm, times:ts, avg, diff51:ts[4]-ts[0] }; });
+      renderDash();
+    });
+    document.getElementById('dashCsvBtn').addEventListener('click', () => {
+      const list = getList('labeling', LKEY_LBL); if (!list.length) return;
+      const wc = [0,0,0,0,0,0,0,0]; list.forEach(r => (r.results||[]).slice(0,8).forEach((ok,i)=>{ if(!ok) wc[i]++; }));
+      const rows = ['題號部位,錯題人數,錯誤率(%)', ...LITEMS.map((it,i)=>`${it.short},${wc[i]},${((wc[i]/list.length)*100).toFixed(1)}%`), '', '座號,姓名,錯題數,得分', ...list.map(r=>`${r.seat},${r.name},${r.wrongCount},${r.score}`)];
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF'+rows.join('\r\n')],{type:'text/csv;charset=utf-8;'})); a.download = `${UNIT_CONFIG.title}_錯題人數統計.csv`; a.click();
+    });
+
+    // Boot
+    const ps = new URLSearchParams(window.location.search);
+    if (ps.get('api') && ps.get('api').startsWith('https://script.google.com/')) { gasApiUrl = ps.get('api').trim(); localStorage.setItem(STORAGE_API, gasApiUrl); }
+    else gasApiUrl = (localStorage.getItem(STORAGE_API) || '').trim();
+    renderOrder(); renderLabelQuiz();
+    if (['exp','order','label'].includes(ps.get('mode'))) setMode(ps.get('mode'));
+  </script>
+</body>
+</html>
